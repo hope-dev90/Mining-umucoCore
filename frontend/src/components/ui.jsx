@@ -306,6 +306,12 @@ export function Prose({ text }) {
     <div className="space-y-4 text-[15px] leading-7 text-[#5F5650]">
       {blocks.map((block, bi) => {
         const lines = block.split('\n');
+        const heading = /^(#{2,3})\s+(.+)$/.exec(block.trim());
+        if (heading && lines.length === 1) {
+          return heading[1].length === 2
+            ? <h2 key={bi} className="font-display text-[22px] leading-tight text-[#2B211C] pt-4">{heading[2]}</h2>
+            : <h3 key={bi} className="font-display text-[18px] leading-tight text-[#2B211C] pt-2">{heading[2]}</h3>;
+        }
         if (lines.every((l) => /^\s*[-•]\s+/.test(l))) {
           return <ul key={bi} className="list-disc pl-5 space-y-1.5">{lines.map((l, li) => <li key={li}>{inline(l.replace(/^\s*[-•]\s+/, ''), `${bi}-${li}`)}</li>)}</ul>;
         }

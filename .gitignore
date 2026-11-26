@@ -4,8 +4,6 @@ dist/
 *.log
 
 # Secrets: only the .env.example files are committed
-.env
-.env.*
 !.env.example
 
 # Files people upload to the API
@@ -14,5 +12,5 @@ backend/uploads/
 # OS and editor files
 .DS_Store
 Thumbs.db
-.vscode/
 .idea/
+config.bat
