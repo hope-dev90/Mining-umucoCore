@@ -8,7 +8,7 @@
 //   • `verification_status` + `sources` + `last_verified_at` on every record.
 //   • `is_sensitive` locations are never returned by public endpoints.
 //   • `mining_audit_log` records every admin change.
-import { MINING_SEED } from "../data/miningSeed.js";
+import { MINING_SEED, SEED_VERSION } from "../data/miningSeed.js";
 
 const CONTENT_COLUMNS = `
   translations JSONB NOT NULL DEFAULT '{}'::jsonb,
@@ -160,59 +160,86 @@ export const ensureMiningSchema = async (client) => {
     ALTER TABLE mining_locations ADD COLUMN IF NOT EXISTS model_credit TEXT;
   `);
 
-  await seedMiningIfEmpty(client);
+  await syncMiningSeed(client);
 };
 
-// Seeds starter content once (only when the minerals table is empty).
-// Seed records are published but marked `under_review` so the UI shows they
-// still need expert verification before being treated as authoritative.
-const seedMiningIfEmpty = async (client) => {
-  const { rows } = await client.query(`SELECT COUNT(*)::int AS n FROM mining_minerals`);
-  if (rows[0].n > 0) return;
+// Keeps seeded content in step with data/miningSeed.js.
+// Runs once per SEED_VERSION (tracked in mining_meta). New slugs are inserted;
+// existing rows are refreshed ONLY if no admin has edited them
+// (updated_by IS NULL), so editor work is never overwritten. Nothing is removed.
+const syncMiningSeed = async (client) => {
+  await client.query(`CREATE TABLE IF NOT EXISTS mining_meta (key VARCHAR(60) PRIMARY KEY, value TEXT NOT NULL)`);
+  const { rows } = await client.query(`SELECT value FROM mining_meta WHERE key = 'seed_version'`);
+  if (rows[0] && Number(rows[0].value) >= SEED_VERSION) return;
 
   await client.query("BEGIN");
   try {
     const ids = { regions: {}, minerals: {}, rocks: {}, locations: {} };
-    const insert = async (table, record) => {
+    const refreshed = new Set(); // "table:id" rows inserted or refreshed in this run
+
+    const upsert = async (table, record, insertOnly = []) => {
       const cols = Object.keys(record);
       const vals = cols.map((c) => {
         const v = record[c];
         if (v && typeof v === "object" && !Array.isArray(v)) return JSON.stringify(v);
-        if (Array.isArray(v) && ["sources"].includes(c)) return JSON.stringify(v);
+        if (Array.isArray(v) && c === "sources") return JSON.stringify(v);
         return v;
       });
       const params = cols.map((_, i) => `$${i + 1}`).join(",");
+      const updates = cols
+        .filter((c) => c !== "slug" && !insertOnly.includes(c))
+        .map((c) => `${c} = EXCLUDED.${c}`);
       const res = await client.query(
         `INSERT INTO ${table} (${cols.join(",")}, status, verification_status)
-         VALUES (${params}, 'published', 'under_review') RETURNING id`,
+         VALUES (${params}, 'published', 'under_review')
+         ON CONFLICT (slug) DO UPDATE SET ${updates.join(", ")}, updated_at = NOW()
+           WHERE ${table}.updated_by IS NULL
+         RETURNING id`,
         vals,
       );
-      return res.rows[0].id;
+      if (res.rows[0]) {
+        refreshed.add(`${table}:${res.rows[0].id}`);
+        return res.rows[0].id;
+      }
+      const existing = await client.query(`SELECT id FROM ${table} WHERE slug = $1`, [record.slug]);
+      return existing.rows[0].id;
     };
 
-    for (const r of MINING_SEED.regions) ids.regions[r.slug] = await insert("mining_regions", r);
-    for (const m of MINING_SEED.minerals) ids.minerals[m.slug] = await insert("mining_minerals", m);
-    for (const r of MINING_SEED.rocks) ids.rocks[r.slug] = await insert("mining_rocks", r);
+    for (const r of MINING_SEED.regions) ids.regions[r.slug] = await upsert("mining_regions", r);
+    for (const m of MINING_SEED.minerals) ids.minerals[m.slug] = await upsert("mining_minerals", m);
+    for (const r of MINING_SEED.rocks) ids.rocks[r.slug] = await upsert("mining_rocks", r);
+
     for (const { minerals = [], rocks = [], region, ...loc } of MINING_SEED.locations) {
-      const id = await insert("mining_locations", { ...loc, region_id: ids.regions[region] || null });
+      const id = await upsert("mining_locations", { ...loc, region_id: ids.regions[region] || null });
       ids.locations[loc.slug] = id;
+      if (!refreshed.has(`mining_locations:${id}`)) continue; // admin-edited: keep its links
+      await client.query(`DELETE FROM mining_location_minerals WHERE location_id = $1`, [id]);
+      await client.query(`DELETE FROM mining_location_rocks WHERE location_id = $1`, [id]);
       for (const m of minerals) {
-        if (ids.minerals[m]) await client.query(`INSERT INTO mining_location_minerals VALUES ($1,$2)`, [id, ids.minerals[m]]);
+        if (ids.minerals[m]) await client.query(`INSERT INTO mining_location_minerals VALUES ($1,$2) ON CONFLICT DO NOTHING`, [id, ids.minerals[m]]);
       }
       for (const r of rocks) {
-        if (ids.rocks[r]) await client.query(`INSERT INTO mining_location_rocks VALUES ($1,$2)`, [id, ids.rocks[r]]);
+        if (ids.rocks[r]) await client.query(`INSERT INTO mining_location_rocks VALUES ($1,$2) ON CONFLICT DO NOTHING`, [id, ids.rocks[r]]);
       }
     }
+
     for (const [mineral, rocks] of Object.entries(MINING_SEED.mineralRocks)) {
       for (const r of rocks) {
-        await client.query(`INSERT INTO mining_mineral_rocks VALUES ($1,$2)`, [ids.minerals[mineral], ids.rocks[r]]);
+        await client.query(`INSERT INTO mining_mineral_rocks VALUES ($1,$2) ON CONFLICT DO NOTHING`, [ids.minerals[mineral], ids.rocks[r]]);
       }
     }
+
     for (const a of MINING_SEED.articles) {
-      await insert("mining_articles", { ...a, published_at: new Date().toISOString() });
+      await upsert("mining_articles", { ...a, published_at: new Date().toISOString() }, ["published_at"]);
     }
+
+    await client.query(
+      `INSERT INTO mining_meta (key, value) VALUES ('seed_version', $1)
+       ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
+      [String(SEED_VERSION)],
+    );
     await client.query("COMMIT");
-    console.log("✓ Mining starter content seeded (marked under_review)");
+    console.log(`✓ Mining content synced to seed version ${SEED_VERSION} (marked under_review)`);
   } catch (err) {
     await client.query("ROLLBACK");
     console.error("Mining seed failed:", err.message);
