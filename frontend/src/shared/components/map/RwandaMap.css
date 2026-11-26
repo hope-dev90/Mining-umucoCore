@@ -1,0 +1,203 @@
+/* RwandaMap: calm, flat map of provinces and districts. Uses the tokens in styles/global.css. */
+.rmap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.rmap-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.rmap-zoom {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.rmap-tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.rmap-tool--icon {
+  width: 36px;
+  padding: 0;
+  justify-content: center;
+}
+
+.rmap-tool:hover:not(:disabled) { border-color: var(--igikoma); color: var(--igikoma); }
+.rmap-tool:disabled { opacity: 0.45; cursor: default; }
+
+.rmap-box {
+  position: relative;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--bg-soft);
+}
+
+.rmap-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 998 / 879;
+  max-height: 70vh;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+}
+
+.rmap-svg:active { cursor: grabbing; }
+.rmap-svg:focus-visible { outline: 2px solid var(--igikoma); outline-offset: -2px; }
+
+.rmap-sea { fill: var(--bg-soft); }
+
+.rmap-province { fill: #EFE6D9; transition: fill 0.2s; }
+.rmap-province.is-dim { fill: #F3EEE6; }
+.rmap-province.is-highlight { fill: #E6D3C2; }
+
+.rmap-district {
+  fill: none;
+  stroke: #D9CCBB;
+  stroke-width: 0.8px;
+}
+
+.rmap-province-line {
+  fill: none;
+  stroke: #A8957F;
+  stroke-width: 1.4px;
+  stroke-linejoin: round;
+}
+
+.rmap-label {
+  fill: var(--ivu);
+  font-family: var(--font-body);
+  font-weight: 500;
+  text-anchor: middle;
+  dominant-baseline: middle;
+  pointer-events: none;
+}
+
+.rmap-label--province {
+  fill: var(--text-secondary);
+  font-weight: 600;
+}
+
+/* Markers: a white dot with a coloured ring; the selected one is filled. */
+.rmap-marker { cursor: pointer; outline: none; }
+.rmap-hit { fill: transparent; }
+.rmap-dot { fill: #fff; stroke: currentColor; }
+.rmap-marker.is-selected .rmap-dot,
+.rmap-marker:hover .rmap-dot { fill: currentColor; }
+.rmap-marker:focus-visible .rmap-hit { fill: rgba(91, 42, 30, 0.14); stroke: var(--igikoma); stroke-width: 2px; vector-effect: non-scaling-stroke; }
+
+.rmap-marker-badge {
+  fill: var(--igikoma);
+  font-family: var(--font-body);
+  font-weight: 700;
+  text-anchor: middle;
+  pointer-events: none;
+}
+
+.rmap-tone-earth { color: var(--igikoma); }
+.rmap-tone-green { color: var(--icyayi); }
+.rmap-tone-ochre { color: var(--ochre-text); }
+.rmap-tone-ash { color: var(--ikawa); }
+
+.rmap-tip {
+  position: absolute;
+  transform: translate(-50%, calc(-100% - 14px));
+  max-width: 220px;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--ikawa);
+  color: #fff;
+  font-size: var(--text-xs);
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+.rmap-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-card);
+  max-height: 70vh;
+  overflow: auto;
+}
+
+.rmap-list li + li { border-top: 1px solid var(--border-light); }
+
+.rmap-list button {
+  display: grid;
+  grid-template-columns: 12px 1fr auto;
+  align-items: center;
+  gap: 4px 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  background: none;
+  text-align: left;
+  color: var(--text-primary);
+  font-size: var(--text-sm);
+}
+
+.rmap-list button:hover,
+.rmap-list button.is-active { background: var(--igikoma-tint); }
+
+.rmap-list small {
+  grid-column: 2 / -1;
+  color: var(--ivu);
+  font-size: var(--text-xs);
+}
+
+.rmap-list-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+}
+
+.rmap-list-name { font-weight: 500; }
+
+.rmap-badge {
+  padding: 1px 6px;
+  border: 1px solid var(--igikoma);
+  border-radius: var(--radius-sm);
+  color: var(--igikoma);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.rmap-attribution {
+  margin: 0;
+  color: var(--ivu);
+  font-size: 11px;
+}
+
+.rmap-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

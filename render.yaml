@@ -1,0 +1,40 @@
+# Render blueprint for the API in backend/.
+# The main UmucoCore repository deploys the same API as the service "umucocore".
+# Use this blueprint only for a separate deployment; to share accounts with
+# UmucoCore.rw, point DATABASE_URL at the same database and use the same JWT_SECRET.
+services:
+  - type: web
+    name: mining-umucocore-api
+    runtime: node
+    rootDir: backend
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: umucocore-db
+          property: connectionString
+      - key: EMAIL_HOST
+        value: smtp.gmail.com
+      - key: EMAIL_PORT
+        value: 465
+      - key: EMAIL_USER
+        sync: false
+      - key: EMAIL_PASS
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: ADMIN_ALERT_EMAIL
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: FRONTEND_URL
+        value: https://umucocore.rw

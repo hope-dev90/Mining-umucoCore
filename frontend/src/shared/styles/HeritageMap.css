@@ -1,0 +1,119 @@
+/* Copied unchanged from UmucoCore.rw (frontend/src/components/Map/HeritageMap.css). */
+/* Heritage map: RwandaMap on the left, a details panel on the right. */
+.hm-layout {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  width: 100%;
+  max-width: 100%;
+}
+
+.hm-map-box {
+  flex: 1 1 0%;
+  min-width: 0;
+}
+
+.hm-side-panel {
+  flex: 0 0 300px;
+  width: 300px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--bg-card);
+  display: flex;
+  flex-direction: column;
+  margin-top: 44px; /* line up with the map, below its toolbar */
+}
+
+.hm-panel-placeholder {
+  padding: 28px 22px;
+  text-align: left;
+}
+
+.hm-panel-placeholder-icon { color: var(--igikoma); margin-bottom: 10px; }
+.hm-panel-placeholder-title { font-weight: 600; font-size: var(--text-md); color: var(--ikawa); margin: 0 0 6px; }
+.hm-panel-placeholder-text { font-size: var(--text-sm); color: var(--text-muted); line-height: 1.5; margin: 0; }
+
+.hm-panel-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.hm-panel-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 1;
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--ikawa);
+}
+
+.hm-panel-close:hover { border-color: var(--igikoma); color: var(--igikoma); }
+
+.hm-panel-card-image { width: 100%; height: 170px; object-fit: cover; display: block; }
+.hm-panel-card-image--placeholder { background: var(--urwuri-deep); }
+
+.hm-panel-card-body { padding: 16px; display: flex; flex-direction: column; gap: 6px; }
+.hm-panel-card-body--no-image { padding-top: 48px; }
+
+.hm-panel-card-category {
+  align-self: flex-start;
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--igikoma-tint);
+  color: var(--igikoma);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.hm-panel-card-title { margin: 4px 0 0; font-size: 1.05rem; font-weight: 600; color: var(--ikawa); }
+.hm-panel-card-location { margin: 0; display: flex; align-items: center; gap: 4px; font-size: var(--text-xs); color: var(--text-muted); }
+.hm-panel-card-desc { margin: 4px 0 6px; font-size: var(--text-sm); line-height: 1.55; color: var(--text-secondary); }
+
+.hm-panel-directions-btn {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: var(--radius-sm);
+  background: var(--igikoma);
+  color: #fff;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.hm-panel-directions-btn:hover { background: var(--igikoma-dark); }
+
+.hm-panel-card--status { padding: 44px 22px 28px; text-align: left; }
+.hm-panel-status-icon { color: var(--igikoma); margin-bottom: 8px; }
+.hm-panel-status-title { font-weight: 600; font-size: var(--text-md); color: var(--ikawa); margin: 0 0 6px; }
+.hm-panel-status-text { font-size: var(--text-sm); color: var(--text-muted); line-height: 1.5; margin: 0; }
+
+.hm-panel-spinner {
+  width: 24px;
+  height: 24px;
+  margin-bottom: 12px;
+  border: 3px solid var(--urwuri-deep);
+  border-top-color: var(--igikoma);
+  border-radius: 50%;
+  animation: hmSpin 0.8s linear infinite;
+}
+
+@keyframes hmSpin { to { transform: rotate(360deg); } }
+
+.hm-layout--map-only { display: block; }
+
+@media (max-width: 820px) {
+  .hm-layout { flex-direction: column; align-items: stretch; }
+  .hm-side-panel { flex: none; width: 100%; margin-top: 0; }
+}
